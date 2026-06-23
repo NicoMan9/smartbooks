@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+:root {
+  --color-background: #f9fafb;
+  --color-foreground: #111827;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  color: var(--color-foreground);
+  background: var(--color-background);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@layer base {
+  input, textarea, select {
+    font-size: 16px;
+  }
+}
