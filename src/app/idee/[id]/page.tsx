@@ -8,6 +8,7 @@ import BookCover from '@/components/BookCover';
 import UpgradeModal from '@/components/UpgradeModal';
 import { SEED_IDEAS } from '@/data/seed-ideas';
 import { canSaveIdea, canCreateProject } from '@/lib/usage-limits';
+import { findSavedIdeaByIdeaId, isIdeaSaved, saveIdea } from '@/lib/saved-ideas-storage';
 import { useTranslation } from '@/contexts/LocaleContext';
 import type { Idea } from '@/lib/types';
 
@@ -27,10 +28,13 @@ export default function IdeaDetailPage({ params }: { params: Promise<{ id: strin
 
   useEffect(() => {
     const found = SEED_IDEAS.find((i) => i.id === id);
-    setIdea(found || null);
-
-    const savedIdeas = JSON.parse(localStorage.getItem('smartbooks_saved_ideas') || '[]');
-    setSaved(savedIdeas.some((s: { idea_id: string }) => s.idea_id === id));
+    if (found) {
+      setIdea(found);
+    } else {
+      const savedEntry = findSavedIdeaByIdeaId(id);
+      setIdea(savedEntry?.idea ?? null);
+    }
+    setSaved(isIdeaSaved(id));
   }, [id]);
 
   const handleSave = () => {
@@ -42,17 +46,8 @@ export default function IdeaDetailPage({ params }: { params: Promise<{ id: strin
       return;
     }
 
-    const savedIdeas = JSON.parse(localStorage.getItem('smartbooks_saved_ideas') || '[]');
-    if (!savedIdeas.some((s: { idea_id: string }) => s.idea_id === idea.id)) {
-      savedIdeas.push({
-        id: crypto.randomUUID(),
-        user_id: user?.id,
-        idea_id: idea.id,
-        idea,
-        status: 'saved',
-        saved_at: new Date().toISOString(),
-      });
-      localStorage.setItem('smartbooks_saved_ideas', JSON.stringify(savedIdeas));
+    if (!isIdeaSaved(idea.id)) {
+      saveIdea(idea, user?.id);
       setSaved(true);
       refreshSavedCount();
     }

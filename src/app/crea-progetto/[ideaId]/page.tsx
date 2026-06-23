@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import ProjectGeneratorResult from '@/components/ProjectGeneratorResult';
 import UpgradeModal from '@/components/UpgradeModal';
 import { SEED_IDEAS } from '@/data/seed-ideas';
+import { findSavedIdeaByIdeaId } from '@/lib/saved-ideas-storage';
 import { generateProjectFromIdea } from '@/lib/mock-ai';
 import { canCreateProject } from '@/lib/usage-limits';
 import { useTranslation } from '@/contexts/LocaleContext';
@@ -28,7 +29,12 @@ export default function CreateProjectPage({ params }: { params: Promise<{ ideaId
 
   useEffect(() => {
     const found = SEED_IDEAS.find((i) => i.id === ideaId);
-    setIdea(found || null);
+    if (found) {
+      setIdea(found);
+    } else {
+      const savedEntry = findSavedIdeaByIdeaId(ideaId);
+      setIdea(savedEntry?.idea ?? null);
+    }
   }, [ideaId]);
 
   useEffect(() => {

@@ -152,10 +152,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const syncSavedCount = useCallback(() => {
-    if (isDemoMode) {
-      const stored = localStorage.getItem(STORAGE_KEYS.savedIdeas);
-      setSavedIdeasCount(stored ? JSON.parse(stored).length : 0);
-    }
+    const stored = localStorage.getItem(STORAGE_KEYS.savedIdeas);
+    setSavedIdeasCount(stored ? JSON.parse(stored).length : 0);
   }, []);
 
   const fetchSavedIdeasCount = async (userId: string) => {

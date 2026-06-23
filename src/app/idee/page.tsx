@@ -8,6 +8,7 @@ import UsageLimitBox from '@/components/UsageLimitBox';
 import UpgradeModal from '@/components/UpgradeModal';
 import { generateIdeasForUser } from '@/lib/mock-ai';
 import { canViewIdea, canSaveIdea } from '@/lib/usage-limits';
+import { saveIdea, isIdeaSaved } from '@/lib/saved-ideas-storage';
 import { PLAN_LIMITS } from '@/lib/plans';
 import { useTranslation } from '@/contexts/LocaleContext';
 import type { Idea } from '@/lib/types';
@@ -65,25 +66,16 @@ export default function IdeePage() {
     }
 
     const idea = ideas[currentIndex];
-    const saved = JSON.parse(localStorage.getItem('smartbooks_saved_ideas') || '[]');
-    const alreadySaved = saved.some((s: { idea_id: string }) => s.idea_id === idea.id);
-
-    if (!alreadySaved) {
-      saved.push({
-        id: crypto.randomUUID(),
-        user_id: user?.id,
-        idea_id: idea.id,
-        idea,
-        status: 'saved',
-        saved_at: new Date().toISOString(),
-      });
-      localStorage.setItem('smartbooks_saved_ideas', JSON.stringify(saved));
+    if (!isIdeaSaved(idea.id)) {
+      saveIdea(idea, user?.id);
       refreshSavedCount();
     }
 
     trackIdeaViewed();
-    router.push(`/idee/${idea.id}`);
-  }, [ideas, currentIndex, profile, usage, savedIdeasCount, user, router, trackIdeaViewed, refreshSavedCount]);
+    if (currentIndex < ideas.length - 1) {
+      setCurrentIndex(currentIndex + 1);
+    }
+  }, [ideas, currentIndex, profile, usage, savedIdeasCount, user, trackIdeaViewed, refreshSavedCount]);
 
   const handleNotForMe = useCallback(() => {
     trackIdeaViewed();

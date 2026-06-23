@@ -9,10 +9,16 @@ import SavedIdeasList from '@/components/SavedIdeasList';
 import ProjectCard from '@/components/ProjectCard';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import { useTranslation } from '@/contexts/LocaleContext';
+import {
+  deleteSavedIdea,
+  getSavedIdeas,
+  SAVED_IDEAS_CHANGED_EVENT,
+  updateSavedIdeaStatus,
+} from '@/lib/saved-ideas-storage';
 import type { SavedIdea, Project, IdeaStatus } from '@/lib/types';
 
 export default function ProgettiPage() {
-  const { user, loading, refreshSavedCount } = useAuth();
+  const { user, loading, savedIdeasCount, refreshSavedCount } = useAuth();
   const { t } = useTranslation();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'ideas' | 'projects'>('ideas');
@@ -25,28 +31,39 @@ export default function ProgettiPage() {
     }
   }, [user, loading, router]);
 
-  useEffect(() => {
-    const stored = localStorage.getItem('smartbooks_saved_ideas');
-    if (stored) setSavedIdeas(JSON.parse(stored));
+  const loadFromStorage = useCallback(() => {
+    setSavedIdeas(getSavedIdeas());
 
     const storedProjects = localStorage.getItem('smartbooks_projects');
-    if (storedProjects) setProjects(JSON.parse(storedProjects));
+    setProjects(storedProjects ? JSON.parse(storedProjects) : []);
   }, []);
 
+  useEffect(() => {
+    loadFromStorage();
+  }, [loadFromStorage, savedIdeasCount]);
+
+  useEffect(() => {
+    const onSavedIdeasChanged = () => loadFromStorage();
+    window.addEventListener(SAVED_IDEAS_CHANGED_EVENT, onSavedIdeasChanged);
+    window.addEventListener('focus', loadFromStorage);
+    document.addEventListener('visibilitychange', onSavedIdeasChanged);
+    return () => {
+      window.removeEventListener(SAVED_IDEAS_CHANGED_EVENT, onSavedIdeasChanged);
+      window.removeEventListener('focus', loadFromStorage);
+      document.removeEventListener('visibilitychange', onSavedIdeasChanged);
+    };
+  }, [loadFromStorage]);
+
   const handleChangeStatus = (id: string, status: IdeaStatus) => {
-    const updated = savedIdeas.map((s) => (s.id === id ? { ...s, status } : s));
-    setSavedIdeas(updated);
-    localStorage.setItem('smartbooks_saved_ideas', JSON.stringify(updated));
+    setSavedIdeas(updateSavedIdeaStatus(id, status));
   };
 
   const handleDeleteIdea = useCallback(
     (id: string) => {
-      const updated = savedIdeas.filter((s) => s.id !== id);
-      setSavedIdeas(updated);
-      localStorage.setItem('smartbooks_saved_ideas', JSON.stringify(updated));
+      setSavedIdeas(deleteSavedIdea(id));
       refreshSavedCount();
     },
-    [savedIdeas, refreshSavedCount]
+    [refreshSavedCount]
   );
 
   const handleViewIdea = (ideaId: string) => router.push(`/idee/${ideaId}`);

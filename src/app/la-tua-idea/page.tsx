@@ -7,16 +7,19 @@ import FeasibilityScore from '@/components/FeasibilityScore';
 import PricingTable from '@/components/PricingTable';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import { evaluateUserIdea } from '@/lib/mock-ai';
+import { canSaveIdea } from '@/lib/usage-limits';
+import UpgradeModal from '@/components/UpgradeModal';
 import { useTranslation } from '@/contexts/LocaleContext';
 import {
   getCategoryLabel,
   getOnboardingCategoryValue,
   YOUR_IDEA_CATEGORY_KEYS,
 } from '@/lib/i18n/translations';
+import { saveIdea, isIdeaSaved } from '@/lib/saved-ideas-storage';
 import type { Idea, PlanType } from '@/lib/types';
 
 export default function LaTuaIdeaPage() {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading, savedIdeasCount, refreshSavedCount } = useAuth();
   const { t, locale } = useTranslation();
   const router = useRouter();
   const [title, setTitle] = useState('');
@@ -24,6 +27,8 @@ export default function LaTuaIdeaPage() {
   const [audience, setAudience] = useState('');
   const [evaluating, setEvaluating] = useState(false);
   const [result, setResult] = useState<Idea | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [showUpgrade, setShowUpgrade] = useState(false);
 
   const categoryOptions = YOUR_IDEA_CATEGORY_KEYS.map((key) => ({
     key,
@@ -44,24 +49,32 @@ export default function LaTuaIdeaPage() {
     setEvaluating(true);
     const evaluated = evaluateUserIdea({ title, category, audience: audience || undefined }, profile!.plan);
     setResult(evaluated);
+    setSaved(isIdeaSaved(evaluated.id));
     setEvaluating(false);
   };
 
+  const handleSaveIdea = () => {
+    if (!result || !profile) return;
+
+    if (!canSaveIdea(profile.plan, savedIdeasCount)) {
+      setShowUpgrade(true);
+      return;
+    }
+
+    if (!isIdeaSaved(result.id)) {
+      saveIdea(result, user?.id);
+      refreshSavedCount();
+    }
+    setSaved(true);
+  };
+
+  const handleGoToProjects = () => router.push('/progetti');
+
   const handleCreateProject = () => {
     if (!result) return;
-    const savedIdeas = JSON.parse(localStorage.getItem('smartbooks_saved_ideas') || '[]');
-    const alreadySaved = savedIdeas.some((s: { idea_id: string }) => s.idea_id === result.id);
-
-    if (!alreadySaved) {
-      savedIdeas.push({
-        id: crypto.randomUUID(),
-        user_id: user?.id,
-        idea_id: result.id,
-        idea: result,
-        status: 'saved',
-        saved_at: new Date().toISOString(),
-      });
-      localStorage.setItem('smartbooks_saved_ideas', JSON.stringify(savedIdeas));
+    if (!isIdeaSaved(result.id)) {
+      saveIdea(result, user?.id);
+      refreshSavedCount();
     }
 
     router.push(`/crea-progetto/${result.id}`);
@@ -186,6 +199,32 @@ export default function LaTuaIdeaPage() {
 
           <div className="space-y-3">
             <button
+              onClick={handleSaveIdea}
+              disabled={saved}
+              className={`w-full py-4 text-lg font-semibold rounded-xl border-2 transition-colors flex items-center justify-center gap-2 ${
+                saved
+                  ? 'border-green-500 text-green-700 bg-green-50 cursor-default'
+                  : 'border-blue-600 text-blue-600 hover:bg-blue-50'
+              }`}
+            >
+              {!saved && (
+                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                </svg>
+              )}
+              {saved ? t('yourIdea.savedCheck') : t('yourIdea.saveIdea')}
+            </button>
+
+            {saved && (
+              <button
+                onClick={handleGoToProjects}
+                className="w-full py-3 text-base font-medium text-blue-600 hover:text-blue-700 transition-colors"
+              >
+                {t('yourIdea.viewInProjects')}
+              </button>
+            )}
+
+            <button
               onClick={handleCreateProject}
               className="w-full py-4 text-lg font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition-colors"
             >
@@ -198,12 +237,22 @@ export default function LaTuaIdeaPage() {
             />
 
             <button
-              onClick={() => setResult(null)}
+              onClick={() => {
+                setResult(null);
+                setSaved(false);
+              }}
               className="w-full py-3 text-base text-gray-500 hover:text-gray-700 transition-colors"
             >
               {t('yourIdea.evaluateAnother')}
             </button>
           </div>
+
+          <UpgradeModal
+            isOpen={showUpgrade}
+            onClose={() => setShowUpgrade(false)}
+            featureKey="upgrade.features.saveMoreIdeas"
+            currentPlan={profile.plan}
+          />
         </div>
       )}
     </div>
