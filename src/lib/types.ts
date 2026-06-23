@@ -1,3 +1,5 @@
+import type { Locale } from './i18n/types';
+
 export type PlanType = 'base' | 'creator' | 'studio';
 export type Potential = 'high' | 'medium' | 'low';
 export type Difficulty = 'easy' | 'medium' | 'advanced';
@@ -14,6 +16,7 @@ export interface UserProfile {
   goal: string;
   level: string;
   available_time: string;
+  language?: Locale;
   created_at: string;
 }
 

@@ -9,15 +9,17 @@ import UpgradeModal from '@/components/UpgradeModal';
 import { generateIdeasForUser } from '@/lib/mock-ai';
 import { canViewIdea, canSaveIdea } from '@/lib/usage-limits';
 import { PLAN_LIMITS } from '@/lib/plans';
+import { useTranslation } from '@/contexts/LocaleContext';
 import type { Idea } from '@/lib/types';
 
 export default function IdeePage() {
   const { user, profile, usage, loading, savedIdeasCount, trackIdeaViewed, refreshSavedCount } = useAuth();
+  const { t } = useTranslation();
   const router = useRouter();
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showUpgrade, setShowUpgrade] = useState(false);
-  const [upgradeFeature, setUpgradeFeature] = useState('');
+  const [upgradeFeatureKey, setUpgradeFeatureKey] = useState('upgrade.features.saveMoreIdeas');
   const [loadingIdeas, setLoadingIdeas] = useState(true);
   const [skippedHistory, setSkippedHistory] = useState<number[]>([]);
   const [undosUsedToday, setUndosUsedToday] = useState(0);
@@ -57,7 +59,7 @@ export default function IdeePage() {
     if (!profile || !usage) return;
 
     if (!canSaveIdea(profile.plan, savedIdeasCount)) {
-      setUpgradeFeature('salvare più idee');
+      setUpgradeFeatureKey('upgrade.features.saveMoreIdeas');
       setShowUpgrade(true);
       return;
     }
@@ -96,12 +98,12 @@ export default function IdeePage() {
 
     const maxUndo = PLAN_LIMITS[profile.plan].maxUndoPerDay;
     if (maxUndo === 0) {
-      setUpgradeFeature('la funzione "torna indietro"');
+      setUpgradeFeatureKey('upgrade.features.undo');
       setShowUpgrade(true);
       return;
     }
     if (undosUsedToday >= maxUndo) {
-      setUpgradeFeature('più "torna indietro" giornalieri');
+      setUpgradeFeatureKey('upgrade.features.moreUndo');
       setShowUpgrade(true);
       return;
     }
@@ -121,7 +123,7 @@ export default function IdeePage() {
     if (!profile || !usage) return;
 
     if (!canViewIdea(profile.plan, usage.ideas_viewed_count)) {
-      setUpgradeFeature('vedere più idee oggi');
+      setUpgradeFeatureKey('upgrade.features.moreIdeasToday');
       setShowUpgrade(true);
       return;
     }
@@ -134,7 +136,7 @@ export default function IdeePage() {
   if (loading || !user || !profile) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <p className="text-gray-500 text-lg">Caricamento...</p>
+        <p className="text-gray-500 text-lg">{t('common.loading')}</p>
       </div>
     );
   }
@@ -155,28 +157,24 @@ export default function IdeePage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-6">
       <div className="mb-4 flex items-baseline justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Le tue idee di oggi</h1>
+        <h1 className="text-2xl font-bold text-gray-900">{t('ideas.title')}</h1>
         <span className="text-sm text-gray-400 font-medium">
           {remainingIdeas === null
-            ? '∞ idee'
-            : `${remainingIdeas} ${remainingIdeas === 1 ? 'rimasta' : 'rimaste'}`}
+            ? t('ideas.unlimitedIdeas')
+            : `${remainingIdeas} ${remainingIdeas === 1 ? t('ideas.remainingOne') : t('ideas.remainingMany')}`}
         </span>
       </div>
 
       <div>
         {loadingIdeas ? (
           <div className="text-center py-12">
-            <p className="text-lg text-gray-500">Cerchiamo le idee migliori per te...</p>
+            <p className="text-lg text-gray-500">{t('ideas.loading')}</p>
           </div>
         ) : limitReached ? (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
             <div className="text-center mb-6">
-              <p className="text-xl font-semibold text-gray-900 mb-2">
-                Hai raggiunto il limite di oggi
-              </p>
-              <p className="text-gray-600">
-                Torna domani per nuove idee, oppure passa a un piano superiore.
-              </p>
+              <p className="text-xl font-semibold text-gray-900 mb-2">{t('ideas.limitReachedTitle')}</p>
+              <p className="text-gray-600">{t('ideas.limitReachedBody')}</p>
             </div>
 
             <UsageLimitBox
@@ -188,21 +186,17 @@ export default function IdeePage() {
 
             <div className="mt-6 text-center">
               <button
-                onClick={() => { setUpgradeFeature('idee illimitate'); setShowUpgrade(true); }}
+                onClick={() => { setUpgradeFeatureKey('upgrade.features.unlimitedIdeas'); setShowUpgrade(true); }}
                 className="w-full py-4 text-lg font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition-colors"
               >
-                Vedi i piani
+                {t('ideas.seePlans')}
               </button>
             </div>
           </div>
         ) : allIdeasSeen ? (
           <div className="text-center py-12 bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
-            <p className="text-xl font-semibold text-gray-900 mb-2">
-              Hai visto tutte le idee di oggi
-            </p>
-            <p className="text-gray-600">
-              Torna domani per nuove idee!
-            </p>
+            <p className="text-xl font-semibold text-gray-900 mb-2">{t('ideas.allSeenTitle')}</p>
+            <p className="text-gray-600">{t('ideas.allSeenBody')}</p>
           </div>
         ) : ideas.length > 0 ? (
           <>
@@ -220,10 +214,10 @@ export default function IdeePage() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h10a5 5 0 015 5v2M3 10l4-4m-4 4l4 4" />
                 </svg>
                 {maxUndo === 0
-                  ? 'Torna indietro (disponibile da Creator)'
+                  ? t('ideas.undoCreator')
                   : remainingUndos > 0
-                    ? `Torna indietro (${remainingUndos}/${maxUndo} rimasti oggi)`
-                    : 'Hai usato tutti i "torna indietro" di oggi'
+                    ? t('ideas.undoRemaining', { remaining: remainingUndos, max: maxUndo })
+                    : t('ideas.undoUsedUp')
                 }
               </button>
             )}
@@ -237,7 +231,7 @@ export default function IdeePage() {
           </>
         ) : (
           <div className="text-center py-12">
-            <p className="text-lg text-gray-500">Nessuna idea disponibile al momento.</p>
+            <p className="text-lg text-gray-500">{t('ideas.noneAvailable')}</p>
           </div>
         )}
       </div>
@@ -256,7 +250,7 @@ export default function IdeePage() {
       <UpgradeModal
         isOpen={showUpgrade}
         onClose={() => setShowUpgrade(false)}
-        feature={upgradeFeature}
+        featureKey={upgradeFeatureKey}
         currentPlan={profile.plan}
       />
     </div>

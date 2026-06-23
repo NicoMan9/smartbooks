@@ -70,6 +70,7 @@ const DEMO_PROFILE: UserProfile = {
   goal: '',
   level: '',
   available_time: '',
+  language: 'it',
   created_at: new Date().toISOString(),
 };
 

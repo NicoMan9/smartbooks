@@ -3,9 +3,11 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
+import { useTranslation } from '@/contexts/LocaleContext';
 
 export default function LoginPage() {
   const { signIn, signUp, user, loading } = useAuth();
+  const { t } = useTranslation();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
@@ -27,7 +29,7 @@ export default function LoginPage() {
 
     const { error } = await signIn(email, password);
     if (error) {
-      setError('Email o password non corretti. Riprova.');
+      setError(t('login.errorCredentials'));
     } else {
       router.replace('/');
     }
@@ -39,18 +41,18 @@ export default function LoginPage() {
     setError('');
 
     if (!fullName.trim()) {
-      setError('Inserisci il tuo nome.');
+      setError(t('login.errorName'));
       return;
     }
     if (password.length < 6) {
-      setError('La password deve avere almeno 6 caratteri.');
+      setError(t('login.errorPassword'));
       return;
     }
 
     setSubmitting(true);
     const { error } = await signUp(email, password, fullName);
     if (error) {
-      setError('Errore durante la registrazione. Riprova.');
+      setError(t('login.errorRegister'));
     } else {
       router.replace('/');
     }
@@ -62,10 +64,8 @@ export default function LoginPage() {
       <div className="flex flex-col items-center justify-center min-h-[80vh]">
         <div className="w-full max-w-md">
           <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">SmartBooks Ideas</h1>
-            <p className="text-lg text-gray-600">
-              Trova l&apos;idea giusta per il tuo prossimo libretto
-            </p>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">{t('meta.title')}</h1>
+            <p className="text-lg text-gray-600">{t('login.tagline')}</p>
           </div>
 
           <div className="flex mb-6 bg-gray-200 rounded-xl p-1">
@@ -77,7 +77,7 @@ export default function LoginPage() {
                   : 'text-gray-500'
               }`}
             >
-              Accedi
+              {t('login.signIn')}
             </button>
             <button
               onClick={() => { setActiveTab('register'); setError(''); }}
@@ -87,7 +87,7 @@ export default function LoginPage() {
                   : 'text-gray-500'
               }`}
             >
-              Registrati
+              {t('login.register')}
             </button>
           </div>
 
@@ -101,7 +101,7 @@ export default function LoginPage() {
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label htmlFor="email" className="block text-base font-medium text-gray-700 mb-1">
-                  Email
+                  {t('common.email')}
                 </label>
                 <input
                   id="email"
@@ -110,12 +110,12 @@ export default function LoginPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   className="w-full px-4 py-4 text-lg border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="la-tua@email.com"
+                  placeholder={t('login.emailPlaceholder')}
                 />
               </div>
               <div>
                 <label htmlFor="password" className="block text-base font-medium text-gray-700 mb-1">
-                  Password
+                  {t('common.password')}
                 </label>
                 <input
                   id="password"
@@ -124,7 +124,7 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   className="w-full px-4 py-4 text-lg border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="La tua password"
+                  placeholder={t('login.passwordPlaceholder')}
                 />
               </div>
               <button
@@ -132,14 +132,14 @@ export default function LoginPage() {
                 disabled={submitting}
                 className="w-full py-4 text-lg font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                {submitting ? 'Accesso in corso...' : 'Accedi'}
+                {submitting ? t('login.signingIn') : t('login.signIn')}
               </button>
             </form>
           ) : (
             <form onSubmit={handleRegister} className="space-y-4">
               <div>
                 <label htmlFor="fullName" className="block text-base font-medium text-gray-700 mb-1">
-                  Nome completo
+                  {t('login.fullName')}
                 </label>
                 <input
                   id="fullName"
@@ -148,12 +148,12 @@ export default function LoginPage() {
                   onChange={(e) => setFullName(e.target.value)}
                   required
                   className="w-full px-4 py-4 text-lg border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Mario Rossi"
+                  placeholder={t('login.namePlaceholder')}
                 />
               </div>
               <div>
                 <label htmlFor="regEmail" className="block text-base font-medium text-gray-700 mb-1">
-                  Email
+                  {t('common.email')}
                 </label>
                 <input
                   id="regEmail"
@@ -162,12 +162,12 @@ export default function LoginPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   className="w-full px-4 py-4 text-lg border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="la-tua@email.com"
+                  placeholder={t('login.emailPlaceholder')}
                 />
               </div>
               <div>
                 <label htmlFor="regPassword" className="block text-base font-medium text-gray-700 mb-1">
-                  Password
+                  {t('common.password')}
                 </label>
                 <input
                   id="regPassword"
@@ -177,7 +177,7 @@ export default function LoginPage() {
                   required
                   minLength={6}
                   className="w-full px-4 py-4 text-lg border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Minimo 6 caratteri"
+                  placeholder={t('login.passwordMinPlaceholder')}
                 />
               </div>
               <button
@@ -185,7 +185,7 @@ export default function LoginPage() {
                 disabled={submitting}
                 className="w-full py-4 text-lg font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                {submitting ? 'Registrazione in corso...' : 'Crea account'}
+                {submitting ? t('login.registering') : t('login.createAccount')}
               </button>
             </form>
           )}

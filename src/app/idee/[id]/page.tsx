@@ -8,21 +8,21 @@ import BookCover from '@/components/BookCover';
 import UpgradeModal from '@/components/UpgradeModal';
 import { SEED_IDEAS } from '@/data/seed-ideas';
 import { canSaveIdea, canCreateProject } from '@/lib/usage-limits';
+import { useTranslation } from '@/contexts/LocaleContext';
 import type { Idea } from '@/lib/types';
 
 export default function IdeaDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { user, profile, usage, loading, savedIdeasCount, refreshSavedCount } = useAuth();
+  const { t } = useTranslation();
   const router = useRouter();
   const [idea, setIdea] = useState<Idea | null>(null);
   const [showUpgrade, setShowUpgrade] = useState(false);
-  const [upgradeFeature, setUpgradeFeature] = useState('');
+  const [upgradeFeatureKey, setUpgradeFeatureKey] = useState('upgrade.features.saveMoreIdeas');
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.replace('/login');
-    }
+    if (!loading && !user) router.replace('/login');
   }, [user, loading, router]);
 
   useEffect(() => {
@@ -30,23 +30,20 @@ export default function IdeaDetailPage({ params }: { params: Promise<{ id: strin
     setIdea(found || null);
 
     const savedIdeas = JSON.parse(localStorage.getItem('smartbooks_saved_ideas') || '[]');
-    const isSaved = savedIdeas.some((s: { idea_id: string }) => s.idea_id === id);
-    setSaved(isSaved);
+    setSaved(savedIdeas.some((s: { idea_id: string }) => s.idea_id === id));
   }, [id]);
 
   const handleSave = () => {
     if (!profile || !idea) return;
 
     if (!canSaveIdea(profile.plan, savedIdeasCount)) {
-      setUpgradeFeature('salvare più idee');
+      setUpgradeFeatureKey('upgrade.features.saveMoreIdeas');
       setShowUpgrade(true);
       return;
     }
 
     const savedIdeas = JSON.parse(localStorage.getItem('smartbooks_saved_ideas') || '[]');
-    const alreadySaved = savedIdeas.some((s: { idea_id: string }) => s.idea_id === idea.id);
-
-    if (!alreadySaved) {
+    if (!savedIdeas.some((s: { idea_id: string }) => s.idea_id === idea.id)) {
       savedIdeas.push({
         id: crypto.randomUUID(),
         user_id: user?.id,
@@ -65,7 +62,7 @@ export default function IdeaDetailPage({ params }: { params: Promise<{ id: strin
     if (!profile || !usage || !idea) return;
 
     if (!canCreateProject(profile.plan, usage.projects_created_count)) {
-      setUpgradeFeature('creare più progetti');
+      setUpgradeFeatureKey('upgrade.features.createMoreProjects');
       setShowUpgrade(true);
       return;
     }
@@ -76,7 +73,7 @@ export default function IdeaDetailPage({ params }: { params: Promise<{ id: strin
   if (loading || !user || !profile) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <p className="text-gray-500 text-lg">Caricamento...</p>
+        <p className="text-gray-500 text-lg">{t('common.loading')}</p>
       </div>
     );
   }
@@ -85,12 +82,9 @@ export default function IdeaDetailPage({ params }: { params: Promise<{ id: strin
     return (
       <div className="max-w-2xl mx-auto px-4 py-6">
         <div className="text-center py-12">
-          <p className="text-lg text-gray-500">Idea non trovata.</p>
-          <button
-            onClick={() => router.push('/idee')}
-            className="mt-4 text-blue-600 font-medium text-lg"
-          >
-            Torna alle idee
+          <p className="text-lg text-gray-500">{t('ideas.notFound')}</p>
+          <button onClick={() => router.push('/idee')} className="mt-4 text-blue-600 font-medium text-lg">
+            {t('ideas.backToIdeas')}
           </button>
         </div>
       </div>
@@ -115,7 +109,7 @@ export default function IdeaDetailPage({ params }: { params: Promise<{ id: strin
 
         <div className="space-y-6">
           <div>
-            <h2 className="text-base font-semibold text-gray-700 mb-1">Perché te la proponiamo</h2>
+            <h2 className="text-base font-semibold text-gray-700 mb-1">{t('ideas.whySuggest')}</h2>
             <p className="text-gray-600 text-lg">{idea.short_reason}</p>
             {isCreatorOrAbove && idea.full_reason && (
               <p className="text-gray-600 mt-2">{idea.full_reason}</p>
@@ -123,17 +117,17 @@ export default function IdeaDetailPage({ params }: { params: Promise<{ id: strin
           </div>
 
           <div>
-            <h2 className="text-base font-semibold text-gray-700 mb-1">Perché potrebbe funzionare</h2>
+            <h2 className="text-base font-semibold text-gray-700 mb-1">{t('ideas.whyCouldWork')}</h2>
             <p className="text-gray-600 text-lg">{idea.why_it_could_work}</p>
           </div>
 
           <div>
-            <h2 className="text-base font-semibold text-gray-700 mb-1">Rischi dell&apos;idea</h2>
+            <h2 className="text-base font-semibold text-gray-700 mb-1">{t('ideas.risks')}</h2>
             <p className="text-gray-600 text-lg">{idea.risks}</p>
           </div>
 
           <div>
-            <h2 className="text-base font-semibold text-gray-700 mb-1">Come renderla più forte</h2>
+            <h2 className="text-base font-semibold text-gray-700 mb-1">{t('ideas.howToImprove')}</h2>
             <p className="text-gray-600 text-lg">{idea.how_to_improve}</p>
           </div>
 
@@ -151,28 +145,28 @@ export default function IdeaDetailPage({ params }: { params: Promise<{ id: strin
               : 'border-blue-600 text-blue-600 hover:bg-blue-50'
           }`}
         >
-          {saved ? 'Idea salvata ✓' : 'Salva idea'}
+          {saved ? t('ideas.savedCheck') : t('ideas.saveIdea')}
         </button>
 
         <button
           onClick={handleCreateProject}
           className="w-full py-4 text-lg font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition-colors"
         >
-          Crea progetto
+          {t('ideas.createProject')}
         </button>
 
         <button
           onClick={() => router.back()}
           className="w-full py-3 text-base text-gray-500 hover:text-gray-700 transition-colors"
         >
-          &larr; Torna indietro
+          &larr; {t('ideas.undo')}
         </button>
       </div>
 
       <UpgradeModal
         isOpen={showUpgrade}
         onClose={() => setShowUpgrade(false)}
-        feature={upgradeFeature}
+        featureKey={upgradeFeatureKey}
         currentPlan={profile.plan}
       />
     </div>

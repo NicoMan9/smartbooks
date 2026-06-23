@@ -2,16 +2,17 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslation } from '@/contexts/LocaleContext';
 
 interface NavItem {
-  label: string;
+  labelKey: string;
   href: string;
   icon: (active: boolean) => React.ReactNode;
 }
 
 const NAV_ITEMS: NavItem[] = [
   {
-    label: 'Idee',
+    labelKey: 'nav.ideas',
     href: '/idee',
     icon: (active) => (
       <svg
@@ -30,7 +31,7 @@ const NAV_ITEMS: NavItem[] = [
     ),
   },
   {
-    label: 'Progetti',
+    labelKey: 'nav.projects',
     href: '/progetti',
     icon: (active) => (
       <svg
@@ -49,7 +50,7 @@ const NAV_ITEMS: NavItem[] = [
     ),
   },
   {
-    label: 'La tua idea',
+    labelKey: 'nav.yourIdea',
     href: '/la-tua-idea',
     icon: (active) => (
       <svg
@@ -68,7 +69,7 @@ const NAV_ITEMS: NavItem[] = [
     ),
   },
   {
-    label: 'Account',
+    labelKey: 'nav.account',
     href: '/account',
     icon: (active) => (
       <svg
@@ -90,6 +91,7 @@ const NAV_ITEMS: NavItem[] = [
 
 export default function BottomNav() {
   const currentPath = usePathname();
+  const { t } = useTranslation();
   const hiddenRoutes = ['/login', '/onboarding'];
   if (hiddenRoutes.includes(currentPath)) return null;
 
@@ -112,7 +114,7 @@ export default function BottomNav() {
                   active ? 'text-blue-600' : 'text-gray-400'
                 }`}
               >
-                {item.label}
+                {t(item.labelKey)}
               </span>
             </Link>
           );

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Project, PlanType } from '@/lib/types';
 import Link from 'next/link';
+import { useTranslation } from '@/contexts/LocaleContext';
 
 interface ProjectGeneratorResultProps {
   project: Project;
@@ -41,18 +42,14 @@ function ChevronIcon({ open }: { open: boolean }) {
 }
 
 function LockedBox() {
+  const { t } = useTranslation();
   return (
     <div className="bg-gray-50 border border-gray-200 rounded-xl p-5 flex items-start gap-3">
       <span className="text-2xl">🔒</span>
       <div>
-        <p className="text-lg text-gray-700 font-medium">
-          Questa funzione è disponibile nel piano Studio.
-        </p>
-        <Link
-          href="/pricing"
-          className="text-blue-600 hover:text-blue-700 text-lg font-medium mt-1 inline-block"
-        >
-          Vedi i piani →
+        <p className="text-lg text-gray-700 font-medium">{t('projectSections.lockedStudio')}</p>
+        <Link href="/pricing" className="text-blue-600 hover:text-blue-700 text-lg font-medium mt-1 inline-block">
+          {t('projectSections.seePlans')}
         </Link>
       </div>
     </div>
@@ -60,18 +57,14 @@ function LockedBox() {
 }
 
 function CreatorLockedBox() {
+  const { t } = useTranslation();
   return (
     <div className="bg-gray-50 border border-gray-200 rounded-xl p-5 flex items-start gap-3">
       <span className="text-2xl">🔒</span>
       <div>
-        <p className="text-lg text-gray-700 font-medium">
-          Questa funzione è disponibile dal piano Creator.
-        </p>
-        <Link
-          href="/pricing"
-          className="text-blue-600 hover:text-blue-700 text-lg font-medium mt-1 inline-block"
-        >
-          Vedi i piani →
+        <p className="text-lg text-gray-700 font-medium">{t('projectSections.lockedCreator')}</p>
+        <Link href="/pricing" className="text-blue-600 hover:text-blue-700 text-lg font-medium mt-1 inline-block">
+          {t('projectSections.seePlans')}
         </Link>
       </div>
     </div>
@@ -137,81 +130,24 @@ export default function ProjectGeneratorResult({
   project,
   userPlan,
 }: ProjectGeneratorResultProps) {
+  const { t } = useTranslation();
+
   const sections: Section[] = [
-    { title: 'Titolo provvisorio', content: project.title, minPlan: 'base' },
-    {
-      title: 'Pubblico ideale',
-      content: project.ideal_audience,
-      minPlan: 'base',
-    },
-    {
-      title: 'Promessa del libretto',
-      content: project.promise,
-      minPlan: 'base',
-    },
-    {
-      title: 'Struttura consigliata',
-      content: project.structure,
-      minPlan: 'base',
-    },
-    {
-      title: 'Scaletta pagina per pagina',
-      content: project.page_by_page_outline,
-      minPlan: 'base',
-    },
-    {
-      title: 'Stile di scrittura consigliato',
-      content: project.writing_style,
-      minPlan: 'base',
-    },
-    {
-      title: 'Idee per copertina',
-      content: project.cover_ideas,
-      minPlan: 'creator',
-    },
-    {
-      title: 'Titoli alternativi',
-      content: project.alternative_titles,
-      minPlan: 'creator',
-      renderAsPills: true,
-    },
-    {
-      title: 'Come differenziare il libretto',
-      content: project.differentiation_strategy,
-      minPlan: 'creator',
-    },
-    {
-      title: 'Rischi e attenzioni',
-      content: project.risks,
-      minPlan: 'base',
-    },
-    {
-      title: 'Possibile serie/collana',
-      content: project.series_ideas,
-      minPlan: 'creator',
-    },
-    {
-      title: 'Descrizione Amazon/KDP',
-      content: project.amazon_description,
-      minPlan: 'studio',
-    },
-    {
-      title: 'Keyword iniziali',
-      content: project.keywords,
-      minPlan: 'studio',
-      renderAsPills: true,
-    },
-    {
-      title: 'Prompt per copertina/immagini',
-      content: project.image_prompts,
-      minPlan: 'studio',
-      renderAsPills: true,
-    },
-    {
-      title: 'Piano operativo passo-passo',
-      content: project.action_plan,
-      minPlan: 'studio',
-    },
+    { title: t('projectSections.title'), content: project.title, minPlan: 'base' },
+    { title: t('projectSections.audience'), content: project.ideal_audience, minPlan: 'base' },
+    { title: t('projectSections.promise'), content: project.promise, minPlan: 'base' },
+    { title: t('projectSections.structure'), content: project.structure, minPlan: 'base' },
+    { title: t('projectSections.outline'), content: project.page_by_page_outline, minPlan: 'base' },
+    { title: t('projectSections.writingStyle'), content: project.writing_style, minPlan: 'base' },
+    { title: t('projectSections.coverIdeas'), content: project.cover_ideas, minPlan: 'creator' },
+    { title: t('projectSections.altTitles'), content: project.alternative_titles, minPlan: 'creator', renderAsPills: true },
+    { title: t('projectSections.differentiation'), content: project.differentiation_strategy, minPlan: 'creator' },
+    { title: t('projectSections.risks'), content: project.risks, minPlan: 'base' },
+    { title: t('projectSections.series'), content: project.series_ideas, minPlan: 'creator' },
+    { title: t('projectSections.amazon'), content: project.amazon_description, minPlan: 'studio' },
+    { title: t('projectSections.keywords'), content: project.keywords, minPlan: 'studio', renderAsPills: true },
+    { title: t('projectSections.imagePrompts'), content: project.image_prompts, minPlan: 'studio', renderAsPills: true },
+    { title: t('projectSections.actionPlan'), content: project.action_plan, minPlan: 'studio' },
   ];
 
   return (
@@ -222,7 +158,7 @@ export default function ProjectGeneratorResult({
       {project.next_step && (
         <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6">
           <p className="text-lg text-blue-700">
-            <span className="font-semibold">Prossimo passo: </span>
+            <span className="font-semibold">{t('projectSections.nextStepLabel')} </span>
             {project.next_step}
           </p>
         </div>

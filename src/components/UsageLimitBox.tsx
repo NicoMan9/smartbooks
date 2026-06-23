@@ -1,5 +1,8 @@
+'use client';
+
 import { PlanType } from '@/lib/types';
 import { PLAN_LIMITS } from '@/lib/plans';
+import { useTranslation } from '@/contexts/LocaleContext';
 
 interface UsageLimitBoxProps {
   plan: PlanType;
@@ -60,25 +63,24 @@ export default function UsageLimitBox({
   savedIdeasCount,
   projectsThisMonth,
 }: UsageLimitBoxProps) {
+  const { t } = useTranslation();
   const limits = PLAN_LIMITS[plan];
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-4">
-      <h4 className="text-lg font-semibold text-gray-900 mb-2">
-        Utilizzo
-      </h4>
+      <h4 className="text-lg font-semibold text-gray-900 mb-2">{t('usage.title')}</h4>
       <ProgressRow
-        label="Idee viste oggi"
+        label={t('usage.ideasToday')}
         current={ideasViewedToday}
         max={limits.maxIdeasPerDay}
       />
       <ProgressRow
-        label="Idee salvate"
+        label={t('usage.ideasSaved')}
         current={savedIdeasCount}
         max={limits.maxSavedIdeas}
       />
       <ProgressRow
-        label="Progetti questo mese"
+        label={t('usage.projectsMonth')}
         current={projectsThisMonth}
         max={limits.maxProjectsPerMonth}
       />

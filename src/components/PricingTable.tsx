@@ -1,78 +1,13 @@
 'use client';
 
 import { PlanType } from '@/lib/types';
+import { useTranslation } from '@/contexts/LocaleContext';
+import { en, it } from '@/lib/i18n/translations';
 
 interface PricingTableProps {
   currentPlan?: PlanType;
   onSelectPlan: (plan: PlanType) => void;
 }
-
-interface PlanColumn {
-  key: PlanType;
-  name: string;
-  price: string;
-  yearlyNote?: string;
-  features: string[];
-  cta: string;
-  highlight: boolean;
-  accentClass: string;
-}
-
-const PLANS: PlanColumn[] = [
-  {
-    key: 'base',
-    name: 'SmartBooks Base',
-    price: 'Incluso',
-    features: [
-      '2 idee al giorno',
-      '5 idee salvate al mese',
-      '1 progetto al mese',
-      'Fattibilità base',
-    ],
-    cta: 'Continua con Base',
-    highlight: false,
-    accentClass: '',
-  },
-  {
-    key: 'creator',
-    name: 'SmartBooks Creator',
-    price: '€4,99/mese',
-    yearlyNote: 'oppure €49/anno',
-    features: [
-      '5 idee al giorno',
-      '20 idee salvate al mese',
-      '2 progetti al mese',
-      'Analisi completa',
-      'Strutture e titoli alternativi',
-      'Suggerimenti differenziazione',
-      'Idee per copertina',
-      '1 "torna indietro" al giorno',
-    ],
-    cta: 'Passa a Creator',
-    highlight: true,
-    accentClass: 'border-blue-500 ring-2 ring-blue-500',
-  },
-  {
-    key: 'studio',
-    name: 'SmartBooks Studio',
-    price: '€19,99/mese',
-    yearlyNote: 'oppure €199/anno',
-    features: [
-      'Idee illimitate',
-      'Idee salvate illimitate',
-      '5 progetti al mese',
-      'Analisi avanzata',
-      'Serie e collane',
-      'KDP pack completo',
-      'Valutazione idee proprie',
-      'Piano operativo',
-      '3 "torna indietro" al giorno',
-    ],
-    cta: 'Passa a Studio',
-    highlight: false,
-    accentClass: 'border-purple-300',
-  },
-];
 
 function CheckIcon() {
   return (
@@ -88,36 +23,40 @@ function CheckIcon() {
   );
 }
 
-export default function PricingTable({
-  currentPlan,
-  onSelectPlan,
-}: PricingTableProps) {
+export default function PricingTable({ currentPlan, onSelectPlan }: PricingTableProps) {
+  const { t, locale } = useTranslation();
+  const plansDict = locale === 'en' ? en.pricing.plans : it.pricing.plans;
+
+  const planMeta: Record<PlanType, { highlight: boolean; accentClass: string }> = {
+    base: { highlight: false, accentClass: '' },
+    creator: { highlight: true, accentClass: 'border-blue-500 ring-2 ring-blue-500' },
+    studio: { highlight: false, accentClass: 'border-purple-300' },
+  };
+
   return (
     <div className="space-y-6">
-      {PLANS.map((plan) => {
-        const isCurrent = currentPlan === plan.key;
+      {(Object.keys(plansDict) as PlanType[]).map((key) => {
+        const plan = plansDict[key];
+        const { highlight, accentClass } = planMeta[key];
+        const isCurrent = currentPlan === key;
 
         return (
           <div
-            key={plan.key}
-            className={`bg-white rounded-2xl shadow-sm border border-gray-100 p-6 text-center relative ${plan.accentClass}`}
+            key={key}
+            className={`bg-white rounded-2xl shadow-sm border border-gray-100 p-6 text-center relative ${accentClass}`}
           >
-            {plan.highlight && (
+            {highlight && (
               <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-sm font-semibold px-4 py-1 rounded-full whitespace-nowrap">
-                Più popolare
+                {t('common.mostPopular')}
               </div>
             )}
 
-            <h3 className="text-xl font-bold text-gray-900 mb-2">
-              {plan.name}
-            </h3>
+            <h3 className="text-xl font-bold text-gray-900 mb-2">{plan.name}</h3>
 
             <div className="mb-1">
-              <span className="text-3xl font-bold text-gray-900">
-                {plan.price}
-              </span>
+              <span className="text-3xl font-bold text-gray-900">{plan.price}</span>
             </div>
-            {plan.yearlyNote ? (
+            {'yearlyNote' in plan && plan.yearlyNote ? (
               <p className="text-sm text-gray-500 mb-5">{plan.yearlyNote}</p>
             ) : (
               <div className="mb-5" />
@@ -134,13 +73,13 @@ export default function PricingTable({
 
             {isCurrent ? (
               <div className="py-4 px-6 text-lg font-semibold text-gray-500 bg-gray-100 rounded-xl">
-                Il tuo piano attuale
+                {t('common.currentPlan')}
               </div>
             ) : (
               <button
-                onClick={() => onSelectPlan(plan.key)}
+                onClick={() => onSelectPlan(key)}
                 className={`w-full py-4 px-6 text-lg font-semibold rounded-xl transition-colors ${
-                  plan.highlight
+                  highlight
                     ? 'text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800'
                     : 'text-gray-700 bg-white border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-50'
                 }`}

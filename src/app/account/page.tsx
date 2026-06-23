@@ -6,36 +6,24 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import AccountUsagePanel from '@/components/AccountUsagePanel';
 import PlanBadge from '@/components/PlanBadge';
-
-const ALL_CATEGORIES = [
-  'Storie per bambini',
-  'Libretti educativi',
-  'Self-help',
-  'Attività / quiz',
-  'Business / formazione',
-  'Emozioni bambini',
-  'Educazione finanziaria per bambini',
-  'Attività per famiglie',
-  'Crescita personale',
-  'Produttività',
-  'Abitudini',
-  'Cucina e ricette',
-  'Fitness e benessere',
-  'Viaggi e avventure',
-  'Arte e creatività',
-  'Lingue straniere',
-  'Tecnologia semplice',
-  'Giardinaggio',
-  'Animali e natura',
-  'Altro',
-];
+import { useTranslation } from '@/contexts/LocaleContext';
+import {
+  ACCOUNT_CATEGORY_KEYS,
+  CategoryKey,
+  getCategoryLabel,
+  getCategoryKeyFromLabel,
+  getOnboardingCategoryValue,
+} from '@/lib/i18n/translations';
+import type { Locale } from '@/lib/i18n/types';
 
 export default function AccountPage() {
   const { user, profile, usage, loading, signOut, savedIdeasCount, updateProfile } = useAuth();
+  const { t, locale, setLocale } = useTranslation();
   const router = useRouter();
   const [editingCategories, setEditingCategories] = useState(false);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedCategoryKeys, setSelectedCategoryKeys] = useState<CategoryKey[]>([]);
   const [saving, setSaving] = useState(false);
+  const [savingLanguage, setSavingLanguage] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -45,21 +33,32 @@ export default function AccountPage() {
 
   useEffect(() => {
     if (profile) {
-      setSelectedCategories(profile.preferred_categories || []);
+      const keys = (profile.preferred_categories || [])
+        .map((cat) => getCategoryKeyFromLabel(cat))
+        .filter((key): key is CategoryKey => key !== null);
+      setSelectedCategoryKeys(keys);
     }
   }, [profile]);
 
-  const toggleCategory = (cat: string) => {
-    setSelectedCategories((prev) =>
-      prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
+  const toggleCategory = (key: CategoryKey) => {
+    setSelectedCategoryKeys((prev) =>
+      prev.includes(key) ? prev.filter((c) => c !== key) : [...prev, key]
     );
   };
 
   const handleSaveCategories = async () => {
     setSaving(true);
-    await updateProfile({ preferred_categories: selectedCategories });
+    const preferred_categories = selectedCategoryKeys.map((key) => getOnboardingCategoryValue(key));
+    await updateProfile({ preferred_categories });
     setSaving(false);
     setEditingCategories(false);
+  };
+
+  const handleLanguageChange = async (nextLocale: Locale) => {
+    if (nextLocale === locale) return;
+    setSavingLanguage(true);
+    await setLocale(nextLocale);
+    setSavingLanguage(false);
   };
 
   const handleLogout = async () => {
@@ -70,14 +69,14 @@ export default function AccountPage() {
   if (loading || !user || !profile) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <p className="text-gray-500 text-lg">Caricamento...</p>
+        <p className="text-gray-500 text-lg">{t('common.loading')}</p>
       </div>
     );
   }
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-6">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Il tuo account</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mb-6">{t('account.title')}</h1>
 
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
         <div className="flex items-center justify-between mb-4">
@@ -99,30 +98,49 @@ export default function AccountPage() {
       />
 
       <div className="mt-6 bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h3 className="text-lg font-semibold text-gray-900 mb-2">{t('account.languageTitle')}</h3>
+        <p className="text-base text-gray-500 mb-4">{t('account.languageHint')}</p>
+        <div className="grid grid-cols-2 gap-3">
+          {(['it', 'en'] as Locale[]).map((option) => (
+            <button
+              key={option}
+              onClick={() => handleLanguageChange(option)}
+              disabled={savingLanguage}
+              className={`py-3 px-4 text-base font-medium rounded-xl border-2 transition-all ${
+                locale === option
+                  ? 'border-blue-600 bg-blue-50 text-blue-700'
+                  : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              {option === 'it' ? t('account.languageItalian') : t('account.languageEnglish')}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-6 bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-gray-900">Categorie di interesse</h3>
+          <h3 className="text-lg font-semibold text-gray-900">{t('account.categoriesTitle')}</h3>
           {!editingCategories && (
             <button
               onClick={() => setEditingCategories(true)}
               className="text-blue-600 font-medium text-base hover:text-blue-700 transition-colors"
             >
-              Modifica
+              {t('common.edit')}
             </button>
           )}
         </div>
 
         {editingCategories ? (
           <>
-            <p className="text-base text-gray-500 mb-4">
-              Seleziona le categorie che ti interessano. Le idee giornaliere saranno personalizzate in base alle tue scelte.
-            </p>
+            <p className="text-base text-gray-500 mb-4">{t('account.categoriesHint')}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-5">
-              {ALL_CATEGORIES.map((cat) => (
+              {ACCOUNT_CATEGORY_KEYS.map((key) => (
                 <button
-                  key={cat}
-                  onClick={() => toggleCategory(cat)}
+                  key={key}
+                  onClick={() => toggleCategory(key)}
                   className={`py-3 px-4 text-base font-medium rounded-xl border-2 transition-all text-left ${
-                    selectedCategories.includes(cat)
+                    selectedCategoryKeys.includes(key)
                       ? 'border-blue-600 bg-blue-50 text-blue-700'
                       : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
                   }`}
@@ -130,18 +148,18 @@ export default function AccountPage() {
                   <span className="flex items-center gap-2">
                     <span
                       className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 ${
-                        selectedCategories.includes(cat)
+                        selectedCategoryKeys.includes(key)
                           ? 'border-blue-600 bg-blue-600'
                           : 'border-gray-300'
                       }`}
                     >
-                      {selectedCategories.includes(cat) && (
+                      {selectedCategoryKeys.includes(key) && (
                         <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
                       )}
                     </span>
-                    {cat}
+                    {getCategoryLabel(locale, key)}
                   </span>
                 </button>
               ))}
@@ -149,19 +167,22 @@ export default function AccountPage() {
             <div className="flex gap-3">
               <button
                 onClick={handleSaveCategories}
-                disabled={saving || selectedCategories.length === 0}
+                disabled={saving || selectedCategoryKeys.length === 0}
                 className="flex-1 py-3 text-base font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-xl transition-colors"
               >
-                {saving ? 'Salvataggio...' : 'Salva preferenze'}
+                {saving ? t('account.saving') : t('account.savePreferences')}
               </button>
               <button
                 onClick={() => {
-                  setSelectedCategories(profile.preferred_categories || []);
+                  const keys = (profile.preferred_categories || [])
+                    .map((cat) => getCategoryKeyFromLabel(cat))
+                    .filter((key): key is CategoryKey => key !== null);
+                  setSelectedCategoryKeys(keys);
                   setEditingCategories(false);
                 }}
                 className="py-3 px-5 text-base font-medium text-gray-500 hover:text-gray-700 transition-colors"
               >
-                Annulla
+                {t('common.cancel')}
               </button>
             </div>
           </>
@@ -173,11 +194,11 @@ export default function AccountPage() {
                   key={cat}
                   className="inline-block text-sm font-medium px-3 py-1.5 bg-blue-50 text-blue-700 rounded-full"
                 >
-                  {cat}
+                  {getCategoryLabel(locale, getCategoryKeyFromLabel(cat) ?? 'other')}
                 </span>
               ))
             ) : (
-              <p className="text-base text-gray-400">Nessuna categoria selezionata</p>
+              <p className="text-base text-gray-400">{t('account.noCategories')}</p>
             )}
           </div>
         )}
@@ -188,14 +209,14 @@ export default function AccountPage() {
           href="/pricing"
           className="block w-full py-4 text-lg font-semibold text-center text-blue-600 bg-white border-2 border-blue-600 rounded-xl hover:bg-blue-50 transition-colors"
         >
-          {profile.plan === 'studio' ? 'Gestisci piano' : 'Passa a un piano superiore'}
+          {profile.plan === 'studio' ? t('account.managePlan') : t('account.upgradePlan')}
         </Link>
 
         <button
           onClick={handleLogout}
           className="w-full py-4 text-lg font-semibold text-red-600 bg-white border-2 border-red-200 rounded-xl hover:bg-red-50 transition-colors"
         >
-          Esci dall&apos;account
+          {t('account.logout')}
         </button>
       </div>
     </div>

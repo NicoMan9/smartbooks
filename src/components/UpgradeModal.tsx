@@ -2,37 +2,36 @@
 
 import { PlanType } from '@/lib/types';
 import Link from 'next/link';
+import { useTranslation } from '@/contexts/LocaleContext';
+import { getNextPlanName } from '@/lib/i18n/translations';
 
 interface UpgradeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  feature: string;
+  featureKey: string;
   currentPlan: PlanType;
 }
-
-const NEXT_PLAN: Record<PlanType, string> = {
-  base: 'Creator',
-  creator: 'Studio',
-  studio: 'Studio',
-};
 
 export default function UpgradeModal({
   isOpen,
   onClose,
-  feature,
+  featureKey,
   currentPlan,
 }: UpgradeModalProps) {
+  const { t } = useTranslation();
+
   if (!isOpen) return null;
+
+  const feature = t(featureKey);
+  const nextPlan = getNextPlanName(currentPlan);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/40 backdrop-blur-sm"
         onClick={onClose}
       />
 
-      {/* Modal */}
       <div className="relative bg-white rounded-2xl shadow-xl border border-gray-100 p-8 max-w-md w-full">
         <div className="text-center mb-6">
           <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -50,16 +49,9 @@ export default function UpgradeModal({
               />
             </svg>
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">
-            Hai raggiunto il limite del tuo piano
-          </h2>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">{t('upgrade.title')}</h2>
           <p className="text-lg text-gray-600">
-            Per utilizzare <span className="font-semibold">{feature}</span>,
-            passa al piano{' '}
-            <span className="font-semibold text-blue-600">
-              {NEXT_PLAN[currentPlan]}
-            </span>
-            .
+            {t('upgrade.body', { feature, plan: nextPlan })}
           </p>
         </div>
 
@@ -68,13 +60,13 @@ export default function UpgradeModal({
             href="/pricing"
             className="block w-full py-4 px-8 text-lg font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl transition-colors text-center"
           >
-            Vedi i piani
+            {t('upgrade.seePlans')}
           </Link>
           <button
             onClick={onClose}
             className="w-full py-4 px-8 text-lg font-semibold text-gray-700 bg-white border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-50 rounded-xl transition-colors"
           >
-            Chiudi
+            {t('common.close')}
           </button>
         </div>
       </div>
